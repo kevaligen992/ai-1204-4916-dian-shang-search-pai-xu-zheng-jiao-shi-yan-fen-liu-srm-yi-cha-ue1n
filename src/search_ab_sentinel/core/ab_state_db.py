@@ -114,6 +114,47 @@ CREATE TABLE IF NOT EXISTS reconciliation_runs (
     conserved INTEGER NOT NULL,
     report_json TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS experiment_closure_receipts (
+    closure_id TEXT PRIMARY KEY,
+    layer_id TEXT NOT NULL,
+    experiment_id TEXT NOT NULL,
+    control_variant_id TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    current_decision TEXT,
+    decided_ts INTEGER NOT NULL,
+    cutoff_ts INTEGER NOT NULL,
+    attribution_window_sec INTEGER NOT NULL,
+    min_mature_exposures_per_variant INTEGER NOT NULL,
+    release_min_relative_lift REAL NOT NULL,
+    release_min_wilson_lower_bound REAL NOT NULL,
+    breaker_epoch_at_decision INTEGER NOT NULL,
+    breaker_state_at_decision TEXT NOT NULL,
+    reason_codes_json TEXT NOT NULL,
+    late_conversion_recomputed INTEGER NOT NULL DEFAULT 0,
+    evidence_digest TEXT NOT NULL,
+    maturity_json TEXT NOT NULL,
+    bucket_metrics_json TEXT NOT NULL,
+    receipt_json TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_closure_receipts_layer
+    ON experiment_closure_receipts(layer_id, decided_ts);
+
+CREATE TABLE IF NOT EXISTS experiment_closure_revisions (
+    revision_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    closure_id TEXT NOT NULL,
+    layer_id TEXT NOT NULL,
+    from_decision TEXT NOT NULL,
+    to_decision TEXT NOT NULL,
+    breaker_epoch INTEGER NOT NULL,
+    breaker_state TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    revised_ts INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_closure_revisions_closure
+    ON experiment_closure_revisions(closure_id, revision_id);
 """
 
 
@@ -143,6 +184,10 @@ class PolicyConfig:
     auto_fallback_to_control: bool = True
     conservation_tolerance: int = 0
     export_indent: int = 2
+    # Experiment closeout (M7) verdict policy
+    closure_min_mature_exposures_per_variant: int = 100
+    closure_release_min_relative_lift: float = 0.0
+    closure_release_min_wilson_lower_bound: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -171,6 +216,7 @@ def load_policy_config(path: str | Path | None = None) -> PolicyConfig:
     srm = data.get("srm_watchdog") or {}
     breaker = data.get("circuit_breaker") or {}
     ledger = data.get("ledger") or {}
+    closure = data.get("closure") or {}
     return PolicyConfig(
         hash_buckets_total=int(data.get("hash_buckets_total", 10000)),
         routing_cache_max_entries=int(data.get("routing_cache_max_entries", 4096)),
@@ -188,6 +234,15 @@ def load_policy_config(path: str | Path | None = None) -> PolicyConfig:
         auto_fallback_to_control=bool(breaker.get("auto_fallback_to_control", True)),
         conservation_tolerance=int(ledger.get("conservation_tolerance", 0)),
         export_indent=int(ledger.get("export_indent", 2)),
+        closure_min_mature_exposures_per_variant=int(
+            closure.get("min_mature_exposures_per_variant", 100)
+        ),
+        closure_release_min_relative_lift=float(
+            closure.get("release_min_relative_lift", 0.0)
+        ),
+        closure_release_min_wilson_lower_bound=float(
+            closure.get("release_min_wilson_lower_bound", 0.0)
+        ),
     )
 
 

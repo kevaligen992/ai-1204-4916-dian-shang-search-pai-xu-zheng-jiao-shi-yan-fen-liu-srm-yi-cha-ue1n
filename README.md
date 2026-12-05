@@ -14,7 +14,7 @@
 4. **`exposure_attribution`（M4）**：搜索曝光与下单转化因果归因、未来转化事件穿越拦截与空正样本桶安全指标计算。
 5. **`srm_chi2_watchdog`（M5）**：Pearson 卡方 SRM 失配检测（纯标准库不完全伽马 p-value）、Welford 大偏移稳定方差与 LogSumExp 极端 log-odds 归一化。
 6. **`auto_circuit_breaker`（M6）**：SRM 超阈值自动触发实验层 `CLOSED -> TRIPPED -> HALF_OPEN -> CLOSED` 熔断状态机并将分流实时回切至对照组。
-7. **`search_exp_ledger`（M7）**：跨模块分桶决策、SRM 审计与熔断转换台账落盘、流量守恒对账与原子 JSON 导出。
+7. **`search_exp_ledger`（M7）**：跨模块分桶决策、SRM 审计与熔断转换台账落盘、流量守恒对账、原子 JSON 导出，以及搜索排序实验结案裁决（成熟窗上线/待定裁定、幂等可复核结案回执、熔断后改判回滚）。
 
 ## 目录结构
 
@@ -32,7 +32,7 @@
 │   ├── exposure_attribution/        # M4 曝光转化因果归因与空样本防护
 │   ├── srm_chi2_watchdog/           # M5 卡方 SRM 检测与数值稳定统计
 │   ├── auto_circuit_breaker/        # M6 自动熔断状态机
-│   ├── search_exp_ledger/           # M7 守恒对账台账与原子导出
+│   ├── search_exp_ledger/           # M7 守恒对账台账、原子导出与实验结案裁决/熔断改判
 │   ├── cli.py                       # 命令行入口
 │   └── api.py                       # ThreadingHTTPServer HTTP API 与纯 dispatch
 └── tests/                           # 7 个模块独立单测 + 端到端集成测试
@@ -59,6 +59,12 @@ PYTHONPATH=src python3 -m search_ab_sentinel.cli degraded
 PYTHONPATH=src python3 -m search_ab_sentinel.cli assign --user-id u_1001 --query "wireless earbuds"
 PYTHONPATH=src python3 -m search_ab_sentinel.cli watchdog --layer-id fine_rank_layer
 PYTHONPATH=src python3 -m search_ab_sentinel.cli ledger
+
+# 结案裁决：归因窗未走完按已成熟窗口裁定 RELEASE/PENDING（同一结案号重试幂等）
+PYTHONPATH=src python3 -m search_ab_sentinel.cli closeout --closure-id close_0001 \
+  --exposures-json exposures.json --conversions-json conversions.json --cutoff-ts 1764904600
+# 结案后实验层熔断，保留原回执并改判回滚（重试不新增修订）
+PYTHONPATH=src python3 -m search_ab_sentinel.cli closeout --closure-id close_0001 --rollback
 ```
 
 ### 启动 HTTP API 或 Docker Compose

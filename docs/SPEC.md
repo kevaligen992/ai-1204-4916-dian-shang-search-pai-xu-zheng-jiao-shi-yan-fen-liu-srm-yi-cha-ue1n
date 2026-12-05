@@ -36,6 +36,8 @@
 | `assignment_ledger` | M7 | `decision_id PRIMARY KEY`, `request_id`, `user_id`, `layer_id`, `variant_id`, `forced_control_fallback`, `crowd_matched`, `cache_hit` |
 | `srm_audit_log` | M7 | `check_id PRIMARY KEY`, `layer_id`, `total_exposures`, `chi2_stat`, `p_value`, `is_srm_breach` |
 | `reconciliation_runs` | M7 | `run_id PRIMARY KEY`, `total_requests`, `total_decisions`, `conserved`, `report_json` |
+| `experiment_closure_receipts` | M7 | `closure_id PRIMARY KEY`, `layer_id`, `decision`（原始裁决）, `current_decision`（熔断改判后生效裁决）, `cutoff_ts`, `attribution_window_sec`, `breaker_epoch_at_decision`, `reason_codes_json`, `evidence_digest`, `maturity_json`, `bucket_metrics_json`, `receipt_json` |
+| `experiment_closure_revisions` | M7 | `revision_id AUTOINCREMENT`, `closure_id`, `from_decision`, `to_decision`, `breaker_epoch`, `breaker_state`, `reason`, `revised_ts`（仅追加，不改写原回执证据） |
 
 ## 4. HTTP API 契约
 
@@ -50,6 +52,9 @@
 - `GET /api/v1/breakers`：查看全量熔断器状态快照与转换历史。
 - `POST /api/v1/breakers/reset`：人工触发熔断或复位至 `CLOSED`。
 - `GET /api/v1/ledger/reconcile`：执行跨层流量守恒对账。
+- `POST /api/v1/closure/decide`：在归因窗未全部走完时按已成熟窗口裁定 `RELEASE`/`PENDING`，按结案号幂等落盘可复核结案回执。
+- `GET /api/v1/closure/receipts`：按 `closure_id` 或 `layer_id` 查询结案回执及其改判修订链。
+- `POST /api/v1/closure/rollback`：结案后实验层熔断时，保留原回执证据并将生效裁决改判为 `ROLLBACK`，追加一条修订记录。
 - `POST /api/v1/demo/run`：在隔离内存库运行端到端演示链路。
 
 ## 5. 流量守恒与数值不变式
@@ -58,3 +63,13 @@
 - 对任意已记录实验层：`sum(variant_counts.values()) == total_decisions == crowd_matched + crowd_unmatched`。
 - 任意标记 `forced_control_fallback == True` 的决策记录，其 `variant_id` 必须严格等于该层 `control_variant_id`。
 - 统计计算在 `1e5 + eps` 偏移指标与 `±400` 极端 log-odds 输入下均必须产生有限浮点数（`math.isfinite == True`）。
+
+## 6. 结案裁决（上线/待定）与成熟窗不变式
+
+结案入口在不等待全部归因窗走完的前提下给出上线裁决，并对“晚到订单推翻结论”保持免疫：
+
+1. **成熟度切分（未成熟曝光不计零转化）**：以裁定时刻 `cutoff_ts` 为界，仅当 `exposure_ts + attribution_window_sec <= cutoff_ts` 的曝光视为窗口成熟，进入转化分母；未成熟曝光在 `maturity.excluded_immature_variants` 与各桶 `immature_exposures` 中单独列示，**绝不按零转化计入**，避免向下偏置 CVR/lift。
+2. **晚到转化按成熟窗重算**：每次裁定都对完整转化流重跑 M4 因果归因，但曝光集合只取成熟子集；落在成熟曝光归因窗内的晚到订单被重新纳入（`late_conversion_recomputed` 记录归因数），窗外/穿越事件仍按 M4 规则拒绝。
+3. **窗口走完前的裁决**：成熟样本量、相对 lift、Wilson 下界均达到配置门槛时判 `RELEASE`，否则判 `PENDING` 并给出 `reason_codes`（样本不足、零正样本护栏、lift/Wilson 不达标等），从而既不放任未成熟数据放行，也不被全窗口等待拖住上线。
+4. **可复核结案回执**：每次首裁以 `closure_id`（结案号）为幂等键落盘 `experiment_closure_receipts`，附 `evidence_digest`、成熟度摘要、分桶指标与熔断快照；同一结案号重试直接返回原回执（`created=false`），**不新增回执、不新增修订**。
+5. **熔断改判回滚**：结案后该排序实验层熔断（`layer_circuit_states.state == TRIPPED`）时，原回执的原始 `decision` 与证据摘要保持不变，仅将 `current_decision` 改判为 `ROLLBACK`（`effective_decision` 随之变更），并向 `experiment_closure_revisions` 追加一条只增不改的修订记录；熔断器未跳闸时拒绝改判（HTTP 409），已回滚后重试为 no-op。

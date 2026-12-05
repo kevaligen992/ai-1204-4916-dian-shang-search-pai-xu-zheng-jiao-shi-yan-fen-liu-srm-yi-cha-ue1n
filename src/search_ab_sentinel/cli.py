@@ -15,7 +15,10 @@ from search_ab_sentinel.crowd_rule_matcher import CrowdRuleMatcherService
 from search_ab_sentinel.exp_layer_catalog import ExpLayerCatalogService
 from search_ab_sentinel.exposure_attribution import ExposureAttributionService, ExposureRecord
 from search_ab_sentinel.salt_hash_assigner import SaltHashAssignerService
-from search_ab_sentinel.search_exp_ledger import SearchExpLedgerService
+from search_ab_sentinel.search_exp_ledger import (
+    ExperimentClosureService,
+    SearchExpLedgerService,
+)
 from search_ab_sentinel.srm_chi2_watchdog import SrmChi2WatchdogService
 
 
@@ -26,6 +29,23 @@ def _project_root() -> Path:
 def _load_sample_json(filename: str) -> dict[str, Any]:
     path = _project_root() / "sample_data" / filename
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _load_json_arg(value: str | None) -> Any:
+    """Accept either an inline JSON document or a path to a JSON file."""
+    if value is None:
+        return []
+    candidate = Path(value)
+    if candidate.is_file():
+        return json.loads(candidate.read_text(encoding="utf-8"))
+    return json.loads(value)
+
+
+def _load_closeout_inputs(
+    exposures_json: str | None,
+    conversions_json: str | None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    return _load_json_arg(exposures_json), _load_json_arg(conversions_json)
 
 
 class SentinelOrchestrator:
@@ -45,6 +65,7 @@ class SentinelOrchestrator:
         self.breaker = AutoCircuitBreakerService(self.db, policy=self.policy)
         self.assigner = SaltHashAssignerService(policy=self.policy, crowd_matcher=self.crowd)
         self.ledger = SearchExpLedgerService(self.db, policy=self.policy)
+        self.closure = ExperimentClosureService(self.db, policy=self.policy)
 
     def bootstrap_sample_catalog(self, now_ts: int = 1764806400) -> dict[str, Any]:
         sample = _load_sample_json("layer_catalog_v1_v2.json")
@@ -362,6 +383,18 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_ledger = sub.add_parser("ledger", help="Reconcile SQLite WAL ledger and optionally export atomic JSON")
     p_ledger.add_argument("--export-path", default=None)
+
+    p_close = sub.add_parser(
+        "closeout",
+        help="Render a mature-window go-live verdict and persist an idempotent closeout receipt",
+    )
+    p_close.add_argument("--closure-id", required=True, help="Stable closure number (结案号); retries are idempotent")
+    p_close.add_argument("--layer-id", default="fine_rank_layer")
+    p_close.add_argument("--exposures-json", default=None, help="Path/inline JSON array of exposure records")
+    p_close.add_argument("--conversions-json", default=None, help="Path/inline JSON array of conversion events")
+    p_close.add_argument("--cutoff-ts", type=int, default=None)
+    p_close.add_argument("--now-ts", type=int, default=None)
+    p_close.add_argument("--rollback", action="store_true", help="Re-judge an existing receipt to ROLLBACK after a breaker trip")
     return parser
 
 
@@ -441,6 +474,44 @@ def main(argv: list[str] | None = None) -> int:
                 "reconciliation": recon.to_dict(),
                 "export": export_res,
             }
+        elif args.command == "closeout":
+            if args.rollback:
+                receipt, revision = orch.closure.apply_post_closeout_rollback(
+                    args.closure_id,
+                    now_ts=args.now_ts,
+                )
+                result = {
+                    "command": "closeout",
+                    "action": "rollback",
+                    "receipt": receipt.to_dict(),
+                    "revision": revision.to_dict() if revision else None,
+                }
+            else:
+                orch.bootstrap_sample_catalog()
+                layer = orch.catalog.get_layer(args.layer_id)
+                if layer is None:
+                    raise SystemExit(f"unknown layer_id={args.layer_id}")
+                exposures, conversions = _load_closeout_inputs(
+                    args.exposures_json,
+                    args.conversions_json,
+                )
+                receipt, created = orch.closure.close_experiment(
+                    closure_id=args.closure_id,
+                    layer_id=layer.layer_id,
+                    experiment_id=layer.experiment_id,
+                    control_variant_id=layer.control_variant_id,
+                    exposures=exposures,
+                    conversions=conversions,
+                    cutoff_ts=args.cutoff_ts,
+                    now_ts=args.now_ts,
+                    expected_variants=layer.variant_ids(),
+                )
+                result = {
+                    "command": "closeout",
+                    "action": "verdict",
+                    "created": created,
+                    "receipt": receipt.to_dict(),
+                }
         else:
             raise SystemExit(f"unsupported command={args.command}")
         print(json.dumps(result, ensure_ascii=False, indent=2))

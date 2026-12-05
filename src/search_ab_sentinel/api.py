@@ -29,6 +29,9 @@ ROUTE_TABLE = [
     {"method": "GET", "path": "/api/v1/breakers", "description": "Inspect persisted circuit breaker states and transitions"},
     {"method": "POST", "path": "/api/v1/breakers/reset", "description": "Manually reset or trip a layer circuit breaker"},
     {"method": "GET", "path": "/api/v1/ledger/reconcile", "description": "Run traffic conservation reconciliation over SQLite WAL"},
+    {"method": "POST", "path": "/api/v1/closure/decide", "description": "Render a mature-window go-live verdict and persist an idempotent closeout receipt"},
+    {"method": "GET", "path": "/api/v1/closure/receipts", "description": "List closeout receipts, optionally filtered by layer_id or closure_id"},
+    {"method": "POST", "path": "/api/v1/closure/rollback", "description": "Re-judge a closeout receipt to ROLLBACK after its layer breaker trips"},
     {"method": "POST", "path": "/api/v1/demo/run", "description": "Execute end-to-end demonstration pipeline in an isolated store"},
 ]
 
@@ -173,6 +176,59 @@ class SentinelApiApp:
                 return 200, {
                     "reconciliation": recon.to_dict(),
                     "ledger_counts": self.orchestrator.ledger.snapshot_counts().to_dict(),
+                }
+
+            if verb == "POST" and clean_path == "/api/v1/closure/decide":
+                closure_id = str(body["closure_id"])
+                layer_id = str(body.get("layer_id", "fine_rank_layer"))
+                layer = self.orchestrator.catalog.get_layer(layer_id)
+                if layer is None:
+                    return 404, {"error": f"layer_id={layer_id} not found"}
+                receipt, created = self.orchestrator.closure.close_experiment(
+                    closure_id=closure_id,
+                    layer_id=layer.layer_id,
+                    experiment_id=layer.experiment_id,
+                    control_variant_id=layer.control_variant_id,
+                    exposures=list(body.get("exposures", [])),
+                    conversions=list(body.get("conversions", [])),
+                    cutoff_ts=body.get("cutoff_ts"),
+                    now_ts=body.get("now_ts"),
+                    attribution_window_sec=body.get("attribution_window_sec"),
+                    expected_variants=layer.variant_ids(),
+                )
+                return 200, {
+                    "created": created,
+                    "receipt": receipt.to_dict(),
+                }
+
+            if verb == "GET" and clean_path == "/api/v1/closure/receipts":
+                query = urlparse(path).query
+                params = dict(item.split("=", 1) for item in query.split("&") if "=" in item)
+                closure_id = params.get("closure_id")
+                if closure_id:
+                    receipt = self.orchestrator.closure.get_receipt(closure_id)
+                    if receipt is None:
+                        return 404, {"error": f"closure_id={closure_id} not found"}
+                    return 200, {"receipt": receipt.to_dict()}
+                layer_id = params.get("layer_id")
+                receipts = self.orchestrator.closure.list_receipts(layer_id=layer_id)
+                return 200, {"receipts": [item.to_dict() for item in receipts]}
+
+            if verb == "POST" and clean_path == "/api/v1/closure/rollback":
+                closure_id = str(body["closure_id"])
+                try:
+                    receipt, revision = self.orchestrator.closure.apply_post_closeout_rollback(
+                        closure_id,
+                        reason=str(body.get("reason", "post_closeout_breaker_tripped")),
+                        now_ts=body.get("now_ts"),
+                    )
+                except KeyError as exc:
+                    return 404, {"error": str(exc)}
+                except ValueError as exc:
+                    return 409, {"error": str(exc)}
+                return 200, {
+                    "receipt": receipt.to_dict(),
+                    "revision": revision.to_dict() if revision else None,
                 }
 
             if verb == "POST" and clean_path == "/api/v1/demo/run":

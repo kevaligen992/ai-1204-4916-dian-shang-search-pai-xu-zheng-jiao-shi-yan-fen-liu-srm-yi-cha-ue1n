@@ -22,5 +22,10 @@
   "ledger": {
     "conservation_tolerance": 0,
     "export_indent": 2
+  },
+  "closure": {
+    "min_mature_exposures_per_variant": 100,
+    "release_min_relative_lift": 0.0,
+    "release_min_wilson_lower_bound": 0.0
   }
 }
