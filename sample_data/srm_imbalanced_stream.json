@@ -1,0 +1,30 @@
+{
+  "scenario": "srm_imbalanced_treatment_timeout",
+  "layer_id": "fine_rank_layer",
+  "check_ts": 1764903600,
+  "expected_weights_bps": {
+    "ctrl_gbdt": 5000,
+    "treat_din_transformer": 5000
+  },
+  "observed_exposure_counts": {
+    "ctrl_gbdt": 1260,
+    "treat_din_transformer": 740
+  },
+  "healthy_layer_check": {
+    "layer_id": "recall_layer",
+    "expected_weights_bps": {
+      "ctrl_bm25": 5000,
+      "treat_hybrid_ann": 5000
+    },
+    "observed_exposure_counts": {
+      "ctrl_bm25": 1012,
+      "treat_hybrid_ann": 988
+    }
+  },
+  "post_trip_probe_requests": [
+    {"request_id": "post_trip_01", "user_id": "u_50001", "query": "gaming monitor 27", "category": "electronics", "channel": "app_ios", "segment": "vip_plus", "city_tier": 1, "request_ts": 1764903700},
+    {"request_id": "post_trip_02", "user_id": "u_50002", "query": "ceramic coffee mug", "category": "home", "channel": "app_android", "segment": "high_freq", "city_tier": 2, "request_ts": 1764903710},
+    {"request_id": "post_trip_03", "user_id": "u_50003", "query": "linen shirt summer", "category": "apparel", "channel": "app_ios", "segment": "standard", "city_tier": 1, "request_ts": 1764903720},
+    {"request_id": "post_trip_04", "user_id": "u_50004", "query": "bluetooth speaker mini", "category": "electronics", "channel": "app_android", "segment": "new_buyer", "city_tier": 2, "request_ts": 1764903730}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "scenario": "degraded_integrity_and_leakage",
+  "stale_version_update": {
+    "layer_id": "fine_rank_layer",
+    "expected_version": 1,
+    "actual_current_version": 2,
+    "experiment_id": "exp_finerank_ltr_v1",
+    "slot_id": "slot_finerank_main",
+    "layer_salt": "salt_stale_attempt",
+    "control_variant_id": "ctrl_gbdt",
+    "effective_start_ts": 1764806400,
+    "effective_end_ts": 1765411200,
+    "variants": [
+      {"variant_id": "ctrl_gbdt", "weight_bps": 7000, "rank_profile": "gbdt_v4"},
+      {"variant_id": "treat_din_transformer", "weight_bps": 3000, "rank_profile": "din_transformer_v2"}
+    ]
+  },
+  "leakage_exposures": [
+    {"exposure_id": "exp_e1", "request_id": "req_d1", "user_id": "u_9001", "layer_id": "fine_rank_layer", "variant_id": "ctrl_gbdt", "exposure_ts": 1764910000},
+    {"exposure_id": "exp_e2", "request_id": "req_d2", "user_id": "u_9002", "layer_id": "fine_rank_layer", "variant_id": "treat_din_transformer", "exposure_ts": 1764910000},
+    {"exposure_id": "exp_e3", "request_id": "req_d3", "user_id": "u_9003", "layer_id": "fine_rank_layer", "variant_id": "treat_din_transformer", "exposure_ts": 1764910500}
+  ],
+  "leakage_conversions": [
+    {"event_id": "conv_future_leak", "user_id": "u_9001", "request_id": "req_d1", "event_type": "order", "event_ts": 1764909940, "gmv": 320.0},
+    {"event_id": "conv_expired_window", "user_id": "u_9001", "request_id": "req_d1", "event_type": "order", "event_ts": 1764915000, "gmv": 180.0},
+    {"event_id": "conv_valid_ctrl", "user_id": "u_9001", "request_id": "req_d1", "event_type": "order", "event_ts": 1764910300, "gmv": 250.0}
+  ],
+  "zero_positive_bucket": {
+    "control": {"variant_id": "ctrl_gbdt", "exposures": 120, "conversions": 15},
+    "treatment_zero": {"variant_id": "treat_din_transformer", "exposures": 120, "conversions": 0}
+  }
+}

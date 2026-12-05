@@ -1,0 +1,26 @@
+{
+  "service_name": "search_ab_sentinel",
+  "schema_version": "1.0.0",
+  "hash_buckets_total": 10000,
+  "routing_cache_max_entries": 4096,
+  "attribution_window_sec": 3600,
+  "srm_watchdog": {
+    "alpha_threshold": 0.001,
+    "min_total_exposures": 100,
+    "max_relative_drift": 0.05,
+    "smoothing_prior_alpha": 0.5,
+    "smoothing_prior_beta": 0.5,
+    "z_confidence": 1.959963984540054
+  },
+  "circuit_breaker": {
+    "consecutive_breaches_to_trip": 1,
+    "cooldown_sec": 900,
+    "half_open_probe_ratio": 0.1,
+    "probe_clean_checks_to_close": 2,
+    "auto_fallback_to_control": true
+  },
+  "ledger": {
+    "conservation_tolerance": 0,
+    "export_indent": 2
+  }
+}

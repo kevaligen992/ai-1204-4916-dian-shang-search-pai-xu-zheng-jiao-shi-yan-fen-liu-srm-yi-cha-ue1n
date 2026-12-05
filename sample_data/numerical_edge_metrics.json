@@ -1,0 +1,26 @@
+{
+  "scenario": "numerical_and_boundary_edges",
+  "large_offset_constant_variance": {
+    "description": "Search ranking latency/revenue scaled around 1e5 with small variance eps",
+    "control_values": [100000.0001, 100000.0002, 100000.0003, 100000.0002, 100000.0001, 100000.0003, 100000.0002, 100000.0002],
+    "treatment_values": [100000.0004, 100000.0005, 100000.0006, 100000.0005, 100000.0004, 100000.0006, 100000.0005, 100000.0005]
+  },
+  "extreme_log_odds_cases": {
+    "positive_extreme": [400.0, 398.5, 401.2],
+    "negative_extreme": [-400.0, -402.0, -399.5],
+    "mixed_extreme": [400.0, -400.0, 0.0]
+  },
+  "half_open_window_boundaries": {
+    "windows": [
+      {"window_id": "ramp_50", "start_ts": 1764806400, "end_ts": 1764892800, "ramp_bps": 5000},
+      {"window_id": "ramp_100", "start_ts": 1764892800, "end_ts": 1765411200, "ramp_bps": 10000}
+    ],
+    "probe_timestamps": [
+      {"ts": 1764806399, "expected_window": null},
+      {"ts": 1764806400, "expected_window": "ramp_50"},
+      {"ts": 1764892799, "expected_window": "ramp_50"},
+      {"ts": 1764892800, "expected_window": "ramp_100"},
+      {"ts": 1765411200, "expected_window": null}
+    ]
+  }
+}

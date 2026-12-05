@@ -1,0 +1,3 @@
+# Python 3.11 stdlib-only project (zero third-party runtime dependencies).
+# All HTTP API, CLI, SQLite WAL persistence, statistics, and unit tests
+# run strictly on the Python 3.11 standard library.

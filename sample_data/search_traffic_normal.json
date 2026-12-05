@@ -1,0 +1,27 @@
+{
+  "scenario": "normal_search_traffic",
+  "base_ts": 1764900000,
+  "requests": [
+    {"request_id": "req_0001", "user_id": "u_10001", "query": "running shoes men", "category": "apparel", "channel": "app_ios", "segment": "high_freq", "city_tier": 1, "request_ts": 1764900100},
+    {"request_id": "req_0002", "user_id": "u_10002", "query": "wireless earbuds anc", "category": "electronics", "channel": "app_android", "segment": "vip_plus", "city_tier": 1, "request_ts": 1764900110},
+    {"request_id": "req_0003", "user_id": "u_10003", "query": "organic oat milk", "category": "grocery", "channel": "app_ios", "segment": "standard", "city_tier": 2, "request_ts": 1764900120},
+    {"request_id": "req_0004", "user_id": "u_10004", "query": "mechanical keyboard 75", "category": "electronics", "channel": "app_android", "segment": "new_buyer", "city_tier": 2, "request_ts": 1764900130},
+    {"request_id": "req_0005", "user_id": "u_10005", "query": "ergonomic desk chair", "category": "home", "channel": "app_ios", "segment": "vip_plus", "city_tier": 1, "request_ts": 1764900140},
+    {"request_id": "req_0006", "user_id": "u_10006", "query": "winter down jacket", "category": "apparel", "channel": "mini_app", "segment": "standard", "city_tier": 3, "request_ts": 1764900150},
+    {"request_id": "req_0007", "user_id": "u_10007", "query": "espresso grinder burr", "category": "home", "channel": "app_ios", "segment": "high_freq", "city_tier": 1, "request_ts": 1764900160},
+    {"request_id": "req_0008", "user_id": "u_10008", "query": "usb c dock 100w", "category": "electronics", "channel": "app_android", "segment": "standard", "city_tier": 2, "request_ts": 1764900170},
+    {"request_id": "req_0009", "user_id": "u_10009", "query": "yoga mat non slip", "category": "apparel", "channel": "app_ios", "segment": "new_buyer", "city_tier": 2, "request_ts": 1764900180},
+    {"request_id": "req_0010", "user_id": "u_10010", "query": "cold medicine rx", "category": "restricted_pharma", "channel": "app_ios", "segment": "standard", "city_tier": 1, "request_ts": 1764900190},
+    {"request_id": "req_0011", "user_id": "u_10011", "query": "air fryer dual zone", "category": "home", "channel": "app_android", "segment": "vip_plus", "city_tier": 1, "request_ts": 1764900200},
+    {"request_id": "req_0012", "user_id": "u_10012", "query": "trail backpack 30l", "category": "apparel", "channel": "app_ios", "segment": "high_freq", "city_tier": 2, "request_ts": 1764900210}
+  ],
+  "conversion_events": [
+    {"event_id": "conv_001", "user_id": "u_10001", "request_id": "req_0001", "event_type": "order", "event_ts": 1764900420, "gmv": 429.0},
+    {"event_id": "conv_002", "user_id": "u_10002", "request_id": "req_0002", "event_type": "click", "event_ts": 1764900185, "gmv": 0.0},
+    {"event_id": "conv_003", "user_id": "u_10002", "request_id": "req_0002", "event_type": "order", "event_ts": 1764900610, "gmv": 899.0},
+    {"event_id": "conv_004", "user_id": "u_10004", "request_id": "req_0004", "event_type": "order", "event_ts": 1764900510, "gmv": 549.0},
+    {"event_id": "conv_005", "user_id": "u_10005", "request_id": "req_0005", "event_type": "click", "event_ts": 1764900215, "gmv": 0.0},
+    {"event_id": "conv_006", "user_id": "u_10007", "request_id": "req_0007", "event_type": "order", "event_ts": 1764900980, "gmv": 1290.0},
+    {"event_id": "conv_007", "user_id": "u_10011", "request_id": "req_0011", "event_type": "order", "event_ts": 1764900890, "gmv": 699.0}
+  ]
+}

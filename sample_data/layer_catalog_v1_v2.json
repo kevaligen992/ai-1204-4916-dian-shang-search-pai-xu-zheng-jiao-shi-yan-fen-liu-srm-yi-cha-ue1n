@@ -1,0 +1,113 @@
+{
+  "catalog_id": "ecom_search_ortho_2026q4",
+  "layers_v1": [
+    {
+      "layer_id": "recall_layer",
+      "experiment_id": "exp_recall_semantic_v1",
+      "slot_id": "slot_recall_main",
+      "layer_salt": "salt_recall_2026_alpha",
+      "control_variant_id": "ctrl_bm25",
+      "effective_start_ts": 1764806400,
+      "effective_end_ts": 1765411200,
+      "variants": [
+        {"variant_id": "ctrl_bm25", "weight_bps": 5000, "rank_profile": "bm25_base"},
+        {"variant_id": "treat_hybrid_ann", "weight_bps": 5000, "rank_profile": "hybrid_ann_v1"}
+      ],
+      "crowd_rule": {
+        "rule_id": "rule_recall_all_mobile",
+        "allowed_channels": ["app_ios", "app_android", "mini_app"],
+        "allowed_segments": ["new_buyer", "high_freq", "vip_plus", "standard"],
+        "excluded_categories": ["restricted_pharma"],
+        "release_windows": [
+          {"window_id": "w_recall_full", "start_ts": 1764806400, "end_ts": 1765411200, "ramp_bps": 10000}
+        ]
+      }
+    },
+    {
+      "layer_id": "fine_rank_layer",
+      "experiment_id": "exp_finerank_ltr_v1",
+      "slot_id": "slot_finerank_main",
+      "layer_salt": "salt_finerank_2026_beta",
+      "control_variant_id": "ctrl_gbdt",
+      "effective_start_ts": 1764806400,
+      "effective_end_ts": 1765411200,
+      "variants": [
+        {"variant_id": "ctrl_gbdt", "weight_bps": 5000, "rank_profile": "gbdt_v4"},
+        {"variant_id": "treat_din_transformer", "weight_bps": 5000, "rank_profile": "din_transformer_v2"}
+      ],
+      "crowd_rule": {
+        "rule_id": "rule_finerank_staged",
+        "allowed_channels": ["app_ios", "app_android"],
+        "allowed_segments": ["new_buyer", "high_freq", "vip_plus", "standard"],
+        "excluded_categories": [],
+        "release_windows": [
+          {"window_id": "w_stage_1", "start_ts": 1764806400, "end_ts": 1764892800, "ramp_bps": 5000},
+          {"window_id": "w_stage_2", "start_ts": 1764892800, "end_ts": 1765411200, "ramp_bps": 10000}
+        ]
+      }
+    },
+    {
+      "layer_id": "rerank_diversity_layer",
+      "experiment_id": "exp_rerank_dpp_v1",
+      "slot_id": "slot_rerank_main",
+      "layer_salt": "salt_rerank_2026_gamma",
+      "control_variant_id": "ctrl_mmr",
+      "effective_start_ts": 1764806400,
+      "effective_end_ts": 1765411200,
+      "variants": [
+        {"variant_id": "ctrl_mmr", "weight_bps": 4000, "rank_profile": "mmr_baseline"},
+        {"variant_id": "treat_dpp_fast", "weight_bps": 3000, "rank_profile": "dpp_fast_v1"},
+        {"variant_id": "treat_dpp_price_aware", "weight_bps": 3000, "rank_profile": "dpp_price_v2"}
+      ],
+      "crowd_rule": {
+        "rule_id": "rule_rerank_core",
+        "allowed_channels": ["app_ios", "app_android", "mini_app"],
+        "allowed_segments": ["high_freq", "vip_plus", "standard", "new_buyer"],
+        "excluded_categories": [],
+        "release_windows": [
+          {"window_id": "w_rerank_full", "start_ts": 1764806400, "end_ts": 1765411200, "ramp_bps": 10000}
+        ]
+      }
+    }
+  ],
+  "layer_v2_update": {
+    "layer_id": "fine_rank_layer",
+    "expected_version": 1,
+    "experiment_id": "exp_finerank_ltr_v1",
+    "slot_id": "slot_finerank_main",
+    "layer_salt": "salt_finerank_2026_beta_v2",
+    "control_variant_id": "ctrl_gbdt",
+    "effective_start_ts": 1764806400,
+    "effective_end_ts": 1765411200,
+    "variants": [
+      {"variant_id": "ctrl_gbdt", "weight_bps": 4000, "rank_profile": "gbdt_v4"},
+      {"variant_id": "treat_din_transformer", "weight_bps": 6000, "rank_profile": "din_transformer_v2"}
+    ]
+  },
+  "overlap_conflict_candidate": {
+    "layer_id": "fine_rank_layer_overlap",
+    "experiment_id": "exp_finerank_conflicting_slot",
+    "slot_id": "slot_finerank_main",
+    "layer_salt": "salt_conflict_99",
+    "control_variant_id": "ctrl_gbdt",
+    "effective_start_ts": 1764900000,
+    "effective_end_ts": 1765500000,
+    "variants": [
+      {"variant_id": "ctrl_gbdt", "weight_bps": 5000, "rank_profile": "gbdt_v4"},
+      {"variant_id": "treat_alt_ranker", "weight_bps": 5000, "rank_profile": "alt_ranker_v1"}
+    ]
+  },
+  "adjacent_handoff_candidate": {
+    "layer_id": "fine_rank_layer_next",
+    "experiment_id": "exp_finerank_ltr_next_week",
+    "slot_id": "slot_finerank_main",
+    "layer_salt": "salt_finerank_2026_next",
+    "control_variant_id": "ctrl_gbdt",
+    "effective_start_ts": 1765411200,
+    "effective_end_ts": 1766016000,
+    "variants": [
+      {"variant_id": "ctrl_gbdt", "weight_bps": 5000, "rank_profile": "gbdt_v4"},
+      {"variant_id": "treat_din_v3", "weight_bps": 5000, "rank_profile": "din_v3"}
+    ]
+  }
+}

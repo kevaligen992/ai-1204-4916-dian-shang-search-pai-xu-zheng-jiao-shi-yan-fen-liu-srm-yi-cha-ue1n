@@ -1,0 +1,19 @@
+services:
+  search-ab-sentinel:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: search-ab-sentinel-4916
+    ports:
+      - "${SENTINEL_HOST_PORT:-18216}:8000"
+    environment:
+      SENTINEL_HOST: "0.0.0.0"
+      SENTINEL_PORT: "8000"
+      SENTINEL_DB_PATH: "/app/data/search_ab_sentinel.sqlite3"
+      SENTINEL_POLICY_PATH: "/app/configs/search_ab_policy.json"
+    volumes:
+      - sentinel_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  sentinel_data:
